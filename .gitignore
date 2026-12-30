@@ -1,0 +1,53 @@
+# Virtual environments
+venv/
+.venv/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE configuration
+.vscode/
+.idea/
+
+# SQLite checkpoints
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite*
+*.db-journal
+
+# Generated datasets
+data/cases/
+data/truth/
+data/manifests/
+
+# Runtime artifacts
+runs/*
+!runs/.gitkeep
+
+# Evaluation results
+results/*
+!results/.gitkeep
+
+# Logs and traces
+*.log
+logs/
+traces/
+
+# OS files
+.DS_Store
+Thumbs.db

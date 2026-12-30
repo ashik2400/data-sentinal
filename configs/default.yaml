@@ -1,0 +1,41 @@
+runtime:
+  provider: groq
+  model: ""
+  temperature: 0
+  request_timeout_s: 35
+  max_provider_retries: 1
+  max_model_calls: 16
+  max_tool_calls: 24
+  max_agent_tool_rounds: 2
+  max_plan_attempts: 2
+  max_reinvestigations: 1
+  max_verification_retries: 1
+  max_graph_steps: 60
+  deadline_s: 180
+  enable_langsmith: false
+
+data:
+  max_rows: 10000
+  max_columns: 50
+  max_file_bytes: 5000000
+  evidence_sample_limit: 10
+  outlier_iqr_multiplier: 1.5
+  min_numeric_outlier_samples: 8
+
+repair:
+  max_operations: 8
+  max_drop_fraction: 0.25
+  max_changed_cell_fraction: 0.5
+  require_approval: true
+
+paths:
+  data_dir: data
+  runs_dir: runs
+  results_dir: results
+
+evaluation:
+  seed: 42
+  dev_cases: 6
+  test_cases: 30
+  benchmark_approval: true
+  repetitions: 1

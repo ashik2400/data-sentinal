@@ -1,0 +1,22 @@
+# Agent orchestration
+langgraph
+langgraph-checkpoint-sqlite
+
+# LLM integration
+langchain
+langchain-core
+langchain-groq
+
+# Data processing and validation
+pandas
+pydantic
+
+# Configuration
+python-dotenv
+PyYAML
+
+# User interface
+streamlit
+
+# Evaluation and visualization
+matplotlib
