@@ -221,10 +221,11 @@ class GroqModelAdapter:
 
         try:
             runnable = self.client.with_structured_output(
-                schema,
-                method="function_calling",
-                include_raw=True,
-            )
+              schema,
+              method="json_schema",
+              strict=False,
+              include_raw=True,
+)
 
             result = runnable.invoke(messages)
 
