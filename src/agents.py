@@ -239,13 +239,31 @@ def run_agent(
                     tool_call_id=call["id"],
                 ))
 
-    messages.append(HumanMessage(content=(
+    final_instruction = (
         "Return the final structured result now. Do not request more tools. "
         "Cite only evidence IDs supplied in context or tool results. "
         "For each finding use exactly one evidence ID and its exact count and severity. "
         "Report failed or incomplete checks."
-    )))
+    )
+    # The specialist validator requires coverage of every distinct evidence ID,
+    # even when different tools detect the same logical issue. Give the model
+    # that exact contract using only its own trusted, already-observed evidence.
+    ledger = None
+    if output_schema is SpecialistResult:
+        ledger = specialist_evidence_ledger(context.evidence, evidence_ids)
+        final_instruction += (
+            "\nReturn exactly one finding for EVERY entry in the required evidence "
+            "ledger below. Copy each evidence_id as a one-element evidence_ids list "
+            "and copy issue_code, severity and affected_count exactly. "
+            "Do not merge or omit distinct evidence IDs even if they describe the "
+            "same issue; the supervisor deduplicates overlapping findings later. "
+            "Supply an evidence-grounded explanation and repairability for each finding. "
+            "If the ledger is empty, return no findings.\n"
+            "Required evidence ledger: " + json.dumps(ledger, ensure_ascii=False)
+        )
+    messages.append(HumanMessage(content=final_instruction))
     for attempt in range(2):
+        output = None
         try:
             response = invoke_with_budget(
                 lambda: model.invoke_structured(messages, output_schema), budget)
@@ -254,14 +272,36 @@ def run_agent(
                 output_validator(output, evidence_ids)
             break
         except (StructuredOutputError, ValidationError, EvidenceValidationError) as exc:
+            # EvidenceValidationError messages here are authored by our validators.
+            # Never echo provider error details or arbitrary model-generated text.
+            feedback = str(exc) if isinstance(exc, EvidenceValidationError) else "Output schema validation failed."
+            discrepancies = (
+                specialist_discrepancies(output, ledger)
+                if ledger is not None and isinstance(output, SpecialistResult)
+                else None
+            )
+            record_failure = getattr(model, "record_validation_failure", None)
+            if callable(record_failure):
+                record_failure(schema=output_schema.__name__, attempt=attempt + 1,
+                               error_type=type(exc).__name__, reason=feedback,
+                               discrepancies=discrepancies)
             if attempt == 1:
                 raise AgentOutputError(f"{role.value} failed structured validation.") from exc
-            # Do not echo arbitrary raw model/provider text to the model.
-            feedback = str(exc) if isinstance(exc, EvidenceValidationError) else "Output schema validation failed."
-            messages.append(HumanMessage(content=(
-                "Correct the previous structured result using the original evidence. "
+            correction = (
+                "Produce a new complete structured result using the original evidence. "
                 f"Validation problem: {feedback}"
-            )))
+            )
+            if discrepancies is not None:
+                correction += (
+                    "\nCorrect these discrepancies against the required evidence ledger: "
+                    + json.dumps(discrepancies, ensure_ascii=False)
+                )
+            if ledger is not None:
+                correction += (
+                    "\nReturn exactly one finding per required evidence ID, without merging "
+                    "or omitting entries. Use the exact metadata from the ledger above."
+                )
+            messages.append(HumanMessage(content=correction))
     budget.check_deadline()
     return AgentRunResult(
         role=role, output=output, evidence_ids=sorted(evidence_ids),
@@ -282,6 +322,56 @@ def resolve_evidence(registry: EvidenceRegistry, evidence_id: str, *,
         return registry.get(evidence_id, issue_code=issue_code)
     except ValueError as exc:
         raise EvidenceValidationError("Unknown or invalid evidence reference.") from exc
+
+
+def specialist_evidence_ledger(registry: EvidenceRegistry,
+                               allowed_ids: set[str]) -> list[dict[str, Any]]:
+    """Compact authoritative metadata; never include rows or evaluator labels."""
+    ledger = []
+    for eid in sorted(allowed_ids):
+        evidence = resolve_evidence(registry, eid)["evidence"]
+        ledger.append({
+            "evidence_id": eid,
+            "tool_name": evidence["tool_name"],
+            "issue_code": evidence["issue_code"],
+            "column": evidence["column"],
+            "severity": evidence["details"]["severity"],
+            "affected_count": evidence["affected_count"],
+        })
+    return ledger
+
+
+def specialist_discrepancies(result: SpecialistResult,
+                             ledger: list[dict[str, Any]]) -> dict[str, Any]:
+    """Identify exact expected IDs/fields, without echoing untrusted output."""
+    expected = {entry["evidence_id"]: entry for entry in ledger}
+    seen: set[str] = set()
+    duplicates: set[str] = set()
+    invalid_findings: list[int] = []
+    mismatches = []
+    for position, finding in enumerate(result.findings, start=1):
+        if len(finding.evidence_ids) != 1 or finding.evidence_ids[0] not in expected:
+            invalid_findings.append(position)
+            continue
+        eid = finding.evidence_ids[0]
+        if eid in seen:
+            duplicates.add(eid)
+        seen.add(eid)
+        actual = {
+            "issue_code": finding.issue_code.value,
+            "severity": finding.severity.value,
+            "affected_count": finding.affected_count,
+        }
+        fields = {key: expected[eid][key] for key, value in actual.items()
+                  if value != expected[eid][key]}
+        if fields:
+            mismatches.append({"evidence_id": eid, "required": fields})
+    return {
+        "missing_evidence_ids": sorted(set(expected) - seen),
+        "duplicate_evidence_ids": sorted(duplicates),
+        "invalid_finding_positions": invalid_findings,
+        "metadata_mismatches": mismatches,
+    }
 
 
 def validate_finding(finding: Finding, registry: EvidenceRegistry,
@@ -324,7 +414,7 @@ def validate_specialist_result(result: SpecialistResult, registry: EvidenceRegis
 
 
 def build_public_context(context: RunContext, incident_description: str = "") -> dict[str, Any]:
-    return {
+    payload = {
         "run_id": context.run_id,
         "incident_description": incident_description,
         "dataset": {"name": context.contract.dataset_name,
@@ -336,6 +426,10 @@ def build_public_context(context: RunContext, incident_description: str = "") ->
         "reference_ids": [r.id for r in context.contract.references],
         "reference_hashes": context.evidence.reference_hashes.copy(),
     }
+    if getattr(context, "benchmark_excerpt", False):
+        from src.baselines import raw_excerpt
+        payload["raw_excerpt"] = raw_excerpt(context)
+    return payload
 
 
 def _public_evidence(context: RunContext, ids: set[str]) -> list[dict[str, Any]]:

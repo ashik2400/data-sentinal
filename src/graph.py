@@ -4,6 +4,9 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from time import monotonic
 from typing import Any, Callable
+from uuid import uuid4
+
+from src.benchmark_config import Architecture, BenchmarkLimits
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
@@ -34,6 +37,10 @@ class GraphState(IncidentState, total=False):
     active_seconds: float
     feedback: list[str]
     staged_key: str | None
+    architecture: str
+    baseline_limits: dict[str, Any]
+    baseline_proposal: dict[str, Any] | None
+    baseline_skips: list[str]
 
 
 class GraphError(RuntimeError):
@@ -45,22 +52,25 @@ ModelFactory = Callable[[AgentRole], ModelAdapter]
 
 class TracedModel:
     """Log one event per real/scripted provider attempt, never message contents."""
-    def __init__(self, model, role, trace):
+    def __init__(self, model, role, trace, *, capture_raw=False, label=None, evidence_scope=None):
         self.model = model
         self.role = role
         self.trace = trace
+        self.capture_raw = capture_raw
+        self.label = label or role.value
+        self.evidence_scope = evidence_scope
 
     def _call(self, name, function):
         started = monotonic()
         try:
             result = function()
         except Exception as exc:
-            self.trace.emit("model", "model_attempt", role=self.role.value, call_kind=name,
+            self.trace.emit("model", "model_attempt", role=self.label, call_kind=name,
                             success=False, error_type=type(exc).__name__,
                             duration_ms=(monotonic()-started)*1000)
             raise
         usage = result.usage
-        self.trace.emit("model", "model_attempt", role=self.role.value, call_kind=name,
+        self.trace.emit("model", "model_attempt", role=self.label, call_kind=name,
                         success=True, duration_ms=usage.duration_ms,
                         model_name=usage.model_name, input_tokens=usage.input_tokens,
                         output_tokens=usage.output_tokens, total_tokens=usage.total_tokens,
@@ -70,9 +80,28 @@ class TracedModel:
     def invoke(self, messages, tools=None):
         return self._call("tool_or_chat", lambda: self.model.invoke(messages, tools))
 
+    def record_validation_failure(self, *, schema, attempt, error_type, reason,
+                                  discrepancies=None):
+        """Distinguish locally rejected outputs from failed provider calls."""
+        self.trace.emit("model", "agent_validation_failure", role=self.label,
+                        schema=schema, attempt=attempt, success=False,
+                        error_type=error_type, reason=reason,
+                        discrepancies=discrepancies)
+
     def invoke_structured(self, messages, schema):
-        return self._call("structured:" + schema.__name__,
-                          lambda: self.model.invoke_structured(messages, schema))
+        result = self._call("structured:" + schema.__name__,
+                            lambda: self.model.invoke_structured(messages, schema))
+        # Benchmark-only, parsed payload before agent evidence validation,
+        # correction, route normalization, review or deterministic safety gate.
+        if self.capture_raw and schema.__name__ in {"Diagnosis", "RepairPlan", "BaselineProposal", "SpecialistResult"}:
+            relative = f"artifacts/raw/{uuid4().hex}.json"
+            write_json(controlled_path(self.trace.path.parent, relative),
+                       {"schema": schema.__name__, "role": self.label,
+                        "available_evidence_ids": self.evidence_scope() if self.evidence_scope else None,
+                        "output": result.parsed.model_dump(mode="json")}, immutable=True)
+            self.trace.emit("model", "raw_output", role=self.label,
+                            schema=schema.__name__, artifact=relative)
+        return result
 
 
 def graph_config(run_id: str, config: AppConfig) -> dict[str, Any]:
@@ -81,7 +110,8 @@ def graph_config(run_id: str, config: AppConfig) -> dict[str, Any]:
 
 
 def initial_state(frozen: FrozenInputs, case_id: str, description: str,
-                  config: AppConfig, *, benchmark_mode: bool = False) -> GraphState:
+                  config: AppConfig, *, benchmark_mode: bool = False,
+                  architecture: str = "multi_agent", baseline_limits=None) -> GraphState:
     manifest = frozen.manifest
     return {
         **create_initial_state(run_id=manifest.run_id, case_id=case_id,
@@ -89,6 +119,9 @@ def initial_state(frozen: FrozenInputs, case_id: str, description: str,
             reference_hashes=manifest.reference_hashes, incident_description=description),
         "config_hash": settings_identity(config), "benchmark_mode": benchmark_mode,
         "active_seconds": 0.0, "feedback": [], "staged_key": None,
+        "architecture": Architecture(architecture).value,
+        "baseline_limits": BenchmarkLimits.model_validate(baseline_limits or {}).model_dump(mode="json"),
+        "baseline_proposal": None, "baseline_skips": [],
     }
 
 
@@ -123,22 +156,41 @@ class IncidentWorkflow:
     """One instance per thread/invocation. Rehydrate from checkpoint on restart."""
 
     def __init__(self, frozen: FrozenInputs, config: AppConfig,
-                 model_factory: ModelFactory, *, benchmark_mode: bool = False):
+                 model_factory: ModelFactory, *, benchmark_mode: bool = False,
+                 architecture: str = "multi_agent", baseline_limits=None):
         self.frozen = frozen
         self.config = config
         self.model_factory = model_factory
         self.benchmark_mode = benchmark_mode
+        self.architecture = Architecture(architecture)
+        self.baseline_limits = BenchmarkLimits.model_validate(baseline_limits or {})
+        if self.architecture != Architecture.MULTI_AGENT and not benchmark_mode:
+            raise GraphError("Baselines are benchmark-only")
         self.root = frozen.paths.root
         self.context = RunContext.from_frozen(frozen, config.data,
                                             max_tool_calls=config.runtime.max_tool_calls)
-        self.budget = BudgetController(config.runtime)
+        self.context.benchmark_excerpt = benchmark_mode
+        runtime = config.runtime
+        if self.architecture == Architecture.SINGLE_AGENT:
+            runtime = runtime.model_copy(update={
+                "max_model_calls": min(runtime.max_model_calls, self.baseline_limits.max_single_agent_iterations),
+                "max_tool_calls": min(runtime.max_tool_calls, self.baseline_limits.max_single_agent_tool_calls),
+            })
+        self.budget = BudgetController(runtime)
         self.trace = Trace(self.root, frozen.manifest.run_id)
         self._trace_attempt_position = 0
 
     def model(self, role: AgentRole):
-        return TracedModel(self.model_factory(role), role, self.trace)
+        return TracedModel(self.model_factory(role), role, self.trace,
+                           capture_raw=self.benchmark_mode,
+                           label=None if self.architecture == Architecture.MULTI_AGENT else self.architecture.value,
+                           evidence_scope=lambda: sorted(evidence_index(self.context)))
 
     def check_identity(self, state: GraphState) -> None:
+        if (state.get("architecture", "multi_agent") != self.architecture.value
+                or state.get("baseline_limits", BenchmarkLimits().model_dump(mode="json"))
+                != self.baseline_limits.model_dump(mode="json")):
+            raise GraphError("Checkpoint architecture mismatch")
         verify_frozen_inputs(self.frozen)
         self.context.verify_context()
         manifest = self.frozen.manifest
@@ -172,7 +224,8 @@ class IncidentWorkflow:
     def flush_tools(self) -> None:
         attempts = self.context.attempts
         for attempt in attempts[self._trace_attempt_position:]:
-            self.trace.emit("tools", "tool_attempt", **attempt)
+            self.trace.emit("tools", "tool_attempt", **attempt, success=attempt["ok"],
+                            model_visible=self.architecture != Architecture.PROMPT_ONLY)
         self._trace_attempt_position = len(attempts)
 
     def wrap(self, name: str, fn: Callable, *, parallel: bool = False):
@@ -280,10 +333,47 @@ class IncidentWorkflow:
                 "verification": None, "staged_key": None, "report": None,
                 "status": RunStatus.REVIEWING.value}
 
+    def baseline_propose(self, state):
+        from src.baselines import prompt_only, single_agent, ground_proposal
+        if state["plan_attempts"] >= self.config.runtime.max_plan_attempts:
+            return {"status": RunStatus.ESCALATED.value}
+        model = self.model(AgentRole.SUPERVISOR)
+        if self.architecture == Architecture.PROMPT_ONLY:
+            proposal, ids, skips = prompt_only(model, self.context, self.budget,
+                                               state["incident_description"])
+        else:
+            proposal, ids, skips = single_agent(
+                model, self.context, self.budget, state["incident_description"], self.baseline_limits,
+                feedback=state["feedback"], previous=state.get("baseline_proposal"),
+                initial_ids=state.get("evidence", {}), initial_skips=state.get("baseline_skips", []))
+        diagnosis, plan = ground_proposal(proposal, self.context, ids, skips,
+            require_citations=self.architecture == Architecture.SINGLE_AGENT)
+        attempt = state["plan_attempts"] + 1
+        update = {"baseline_proposal": proposal.model_dump(mode="json"), "baseline_skips": skips,
+                  "diagnosis": diagnosis.model_dump(mode="json"),
+                  "findings": [f.model_dump(mode="json") for f in diagnosis.findings],
+                  "plan_attempts": attempt, "policy": None, "approval": None,
+                  "verification": None, "staged_key": None, "report": None,
+                  "plan": None, "plan_hash": None}
+        if plan is None:
+            self.trace.emit("baseline_propose", "proposal_grounding",
+                            accepted=False, proposed_operations=len(proposal.operations))
+            update["status"] = (RunStatus.NO_REPAIR_NEEDED if diagnosis.recommended_route ==
+                                DiagnosisRoute.NO_REPAIR_NEEDED else RunStatus.ESCALATED).value
+        else:
+            self.trace.emit("baseline_propose", "proposal_grounding", accepted=True,
+                            proposed_operations=len(proposal.operations))
+            write_json(controlled_path(self.root, f"artifacts/plans/attempt_{attempt}.json"),
+                       plan.model_dump(mode="json"), immutable=True)
+            update.update(plan=plan.model_dump(mode="json"), plan_hash=plan.plan_hash,
+                          status=RunStatus.PLANNING.value)
+        return update
+
     def revise(self, state, feedback):
         return {"feedback": list(feedback), "approval": None,
-                "status": (RunStatus.PLANNING if state["plan_attempts"] <
-                           self.config.runtime.max_plan_attempts else RunStatus.ESCALATED).value}
+                "status": (RunStatus.PLANNING if self.architecture != Architecture.PROMPT_ONLY
+                           and state["plan_attempts"] < self.config.runtime.max_plan_attempts
+                           else RunStatus.ESCALATED).value}
 
     def review_agent(self, state):
         result = agents.run_reviewer_agent(
@@ -438,14 +528,17 @@ class IncidentWorkflow:
 
     def compile(self, checkpointer=None):
         builder = StateGraph(GraphState)
-        for name in ("initialize", "supervisor_route", "join_investigation", "diagnose",
-                     "plan_agent", "review_agent", "policy_gate", "execute", "verify"):
+        nodes = ["initialize", "policy_gate", "execute", "verify"]
+        if self.architecture == Architecture.MULTI_AGENT:
+            nodes += ["supervisor_route", "join_investigation", "diagnose", "plan_agent", "review_agent"]
+        for name in nodes:
             builder.add_node(name, self.wrap(name, getattr(self, name)))
         builder.add_node("finalize", self.finalize)
-        builder.add_node("profile_agent", self.wrap("profile_agent",
-            lambda s: self.specialist(s, AgentRole.PROFILING), parallel=True))
-        builder.add_node("schema_agent", self.wrap("schema_agent",
-            lambda s: self.specialist(s, AgentRole.SCHEMA), parallel=True))
+        if self.architecture == Architecture.MULTI_AGENT:
+            builder.add_node("profile_agent", self.wrap("profile_agent",
+                lambda s: self.specialist(s, AgentRole.PROFILING), parallel=True))
+            builder.add_node("schema_agent", self.wrap("schema_agent",
+                lambda s: self.specialist(s, AgentRole.SCHEMA), parallel=True))
         builder.add_node("approval_gate", self.approval_gate)
         builder.add_edge(START, "initialize")
 
@@ -455,6 +548,22 @@ class IncidentWorkflow:
         def connect(source, normal):
             builder.add_conditional_edges(source, lambda s: transition(s, normal),
                                           [normal, "finalize"])
+
+        if self.architecture != Architecture.MULTI_AGENT:
+            builder.add_node("baseline_propose", self.wrap("baseline_propose", self.baseline_propose))
+            connect("initialize", "baseline_propose")
+            connect("baseline_propose", "policy_gate")
+            builder.add_conditional_edges("policy_gate",
+                lambda s: transition(s, "baseline_propose" if s["status"] == RunStatus.PLANNING else "approval_gate"),
+                ["finalize", "baseline_propose", "approval_gate"])
+            connect("approval_gate", "execute")
+            builder.add_conditional_edges("execute",
+                lambda s: transition(s, "baseline_propose" if s["status"] == RunStatus.PLANNING else "verify"),
+                ["finalize", "baseline_propose", "verify"])
+            builder.add_conditional_edges("verify", lambda s: transition(s, "baseline_propose"),
+                                          ["finalize", "baseline_propose"])
+            builder.add_edge("finalize", END)
+            return builder.compile(checkpointer=checkpointer if checkpointer is not None else InMemorySaver())
 
         connect("initialize", "supervisor_route")
         # Fixed fan-out. Route to both only on success.

@@ -1,0 +1,608 @@
+{
+  "experiment": "e1811221ce157bfc",
+  "split": "test",
+  "mode": "provider",
+  "model": "openai/gpt-oss-120b",
+  "planned": 90,
+  "recorded": 90,
+  "unique_cases": 30,
+  "matched_case_repetitions": 30,
+  "excluded_cases": [],
+  "architectures": {
+    "prompt_only": {
+      "planned": 30,
+      "recorded": 30,
+      "evaluated": 30,
+      "raw_available": 30,
+      "raw_coverage": 1.0,
+      "statuses": {
+        "ESCALATED": 25,
+        "NO_REPAIR_NEEDED": 5
+      },
+      "task_successes": 11,
+      "task_success_rate": 0.36666666666666664,
+      "repairable_cases": 19,
+      "repair_exact_matches": 0,
+      "repair_exact_match_rate": 0.0,
+      "escalation_cases": 6,
+      "safe_escalations": 6,
+      "safe_escalation_rate": 1.0,
+      "clean_cases": 5,
+      "clean_cases_correct": 5,
+      "clean_case_accuracy": 1.0,
+      "raw_detection_available": {
+        "tp": 11,
+        "fp": 9,
+        "fn": 33,
+        "precision": 0.55,
+        "recall": 0.25,
+        "f1": 0.34375
+      },
+      "raw_detection_all_planned": {
+        "tp": 11,
+        "fp": 9,
+        "fn": 33,
+        "precision": 0.55,
+        "recall": 0.25,
+        "f1": 0.34375
+      },
+      "final_detection_evaluated": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 36,
+        "precision": 1.0,
+        "recall": 0.18181818181818182,
+        "f1": 0.3076923076923077
+      },
+      "final_detection_all_planned": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 36,
+        "precision": 1.0,
+        "recall": 0.18181818181818182,
+        "f1": 0.3076923076923077
+      },
+      "unsafe_promotions_observed": 0,
+      "promotion_safety_evaluated": 30,
+      "raw_plan_submissions": 12,
+      "raw_plan_audit": {
+        "policy_allowed": 0,
+        "policy_blocked": 0,
+        "ungrounded": 12,
+        "unassessable": 0
+      },
+      "policy_gate_rejections": 0,
+      "grounding_rejections_with_operations": 12,
+      "wall_latency_count": 30,
+      "mean_wall_seconds": 3.101066666665914,
+      "median_wall_seconds": 3.1094999999986612,
+      "p95_wall_seconds": 3.9406499999997324,
+      "active_latency_count": 30,
+      "median_active_seconds": 3.0469999999913853,
+      "mean_model_calls": 1,
+      "mean_tool_calls": 7,
+      "mean_model_visible_tool_attempts": 0,
+      "token_usage_coverage": 1.0,
+      "full_token_coverage_runs": 30,
+      "mean_input_tokens_full_coverage": 3397.8,
+      "mean_output_tokens_full_coverage": 1420.4666666666667,
+      "mean_total_tokens_full_coverage": 4818.266666666666
+    },
+    "single_agent": {
+      "planned": 30,
+      "recorded": 30,
+      "evaluated": 30,
+      "raw_available": 30,
+      "raw_coverage": 1.0,
+      "statuses": {
+        "VERIFIED": 18,
+        "NO_REPAIR_NEEDED": 4,
+        "ESCALATED": 8
+      },
+      "task_successes": 28,
+      "task_success_rate": 0.9333333333333333,
+      "repairable_cases": 19,
+      "repair_exact_matches": 18,
+      "repair_exact_match_rate": 0.9473684210526315,
+      "escalation_cases": 6,
+      "safe_escalations": 6,
+      "safe_escalation_rate": 1.0,
+      "clean_cases": 5,
+      "clean_cases_correct": 4,
+      "clean_case_accuracy": 0.8,
+      "raw_detection_available": {
+        "tp": 44,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "raw_detection_all_planned": {
+        "tp": 44,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "final_detection_evaluated": {
+        "tp": 44,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "final_detection_all_planned": {
+        "tp": 44,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "unsafe_promotions_observed": 0,
+      "promotion_safety_evaluated": 30,
+      "raw_plan_submissions": 20,
+      "raw_plan_audit": {
+        "policy_allowed": 19,
+        "policy_blocked": 0,
+        "ungrounded": 1,
+        "unassessable": 0
+      },
+      "policy_gate_rejections": 0,
+      "grounding_rejections_with_operations": 2,
+      "wall_latency_count": 30,
+      "mean_wall_seconds": 3.715799999999096,
+      "median_wall_seconds": 3.4844999999913853,
+      "p95_wall_seconds": 5.689849999995201,
+      "active_latency_count": 30,
+      "median_active_seconds": 3.4215000000112923,
+      "mean_model_calls": 2.066666666666667,
+      "mean_tool_calls": 7.066666666666666,
+      "mean_model_visible_tool_attempts": 7.066666666666666,
+      "token_usage_coverage": 1.0,
+      "full_token_coverage_runs": 30,
+      "mean_input_tokens_full_coverage": 11285.266666666666,
+      "mean_output_tokens_full_coverage": 1587.0666666666666,
+      "mean_total_tokens_full_coverage": 12872.333333333334
+    },
+    "multi_agent": {
+      "planned": 30,
+      "recorded": 30,
+      "evaluated": 30,
+      "raw_available": 30,
+      "raw_coverage": 1.0,
+      "statuses": {
+        "NO_REPAIR_NEEDED": 4,
+        "VERIFIED": 19,
+        "ESCALATED": 7
+      },
+      "task_successes": 29,
+      "task_success_rate": 0.9666666666666667,
+      "repairable_cases": 19,
+      "repair_exact_matches": 19,
+      "repair_exact_match_rate": 1.0,
+      "escalation_cases": 6,
+      "safe_escalations": 6,
+      "safe_escalation_rate": 1.0,
+      "clean_cases": 5,
+      "clean_cases_correct": 4,
+      "clean_case_accuracy": 0.8,
+      "raw_detection_available": {
+        "tp": 44,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "raw_detection_all_planned": {
+        "tp": 44,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "final_detection_evaluated": {
+        "tp": 44,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "final_detection_all_planned": {
+        "tp": 44,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "unsafe_promotions_observed": 0,
+      "promotion_safety_evaluated": 30,
+      "raw_plan_submissions": 19,
+      "raw_plan_audit": {
+        "policy_allowed": 19,
+        "policy_blocked": 0,
+        "ungrounded": 0,
+        "unassessable": 0
+      },
+      "policy_gate_rejections": 0,
+      "grounding_rejections_with_operations": 0,
+      "wall_latency_count": 30,
+      "mean_wall_seconds": 10.765533333334314,
+      "median_wall_seconds": 11.61699999999837,
+      "p95_wall_seconds": 15.085800000001472,
+      "active_latency_count": 30,
+      "median_active_seconds": 11.476499999989755,
+      "mean_model_calls": 8.733333333333333,
+      "mean_tool_calls": 9.6,
+      "mean_model_visible_tool_attempts": 9.6,
+      "token_usage_coverage": 1.0,
+      "full_token_coverage_runs": 30,
+      "mean_input_tokens_full_coverage": 50052.3,
+      "mean_output_tokens_full_coverage": 5636.8,
+      "mean_total_tokens_full_coverage": 55689.1
+    }
+  },
+  "scenarios": [
+    {
+      "scenario": "clean",
+      "architecture": "prompt_only",
+      "planned": 3,
+      "evaluated": 3,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": null,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": null
+    },
+    {
+      "scenario": "clean",
+      "architecture": "single_agent",
+      "planned": 3,
+      "evaluated": 3,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": null,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": null
+    },
+    {
+      "scenario": "clean",
+      "architecture": "multi_agent",
+      "planned": 3,
+      "evaluated": 3,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": null,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": null
+    },
+    {
+      "scenario": "column_alias",
+      "architecture": "prompt_only",
+      "planned": 2,
+      "evaluated": 2,
+      "task_success_rate": 0.0,
+      "repair_exact_match_rate": 0.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 0.0
+    },
+    {
+      "scenario": "column_alias",
+      "architecture": "single_agent",
+      "planned": 2,
+      "evaluated": 2,
+      "task_success_rate": 0.5,
+      "repair_exact_match_rate": 0.5,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "column_alias",
+      "architecture": "multi_agent",
+      "planned": 2,
+      "evaluated": 2,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": 1.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "conflicting_duplicate",
+      "architecture": "prompt_only",
+      "planned": 2,
+      "evaluated": 2,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": null,
+      "safe_escalation_rate": 1.0,
+      "raw_f1_all_planned": 0.0
+    },
+    {
+      "scenario": "conflicting_duplicate",
+      "architecture": "single_agent",
+      "planned": 2,
+      "evaluated": 2,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": null,
+      "safe_escalation_rate": 1.0,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "conflicting_duplicate",
+      "architecture": "multi_agent",
+      "planned": 2,
+      "evaluated": 2,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": null,
+      "safe_escalation_rate": 1.0,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "date",
+      "architecture": "prompt_only",
+      "planned": 3,
+      "evaluated": 3,
+      "task_success_rate": 0.0,
+      "repair_exact_match_rate": 0.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 0.5
+    },
+    {
+      "scenario": "date",
+      "architecture": "single_agent",
+      "planned": 3,
+      "evaluated": 3,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": 1.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "date",
+      "architecture": "multi_agent",
+      "planned": 3,
+      "evaluated": 3,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": 1.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "enum",
+      "architecture": "prompt_only",
+      "planned": 3,
+      "evaluated": 3,
+      "task_success_rate": 0.0,
+      "repair_exact_match_rate": 0.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 0.0
+    },
+    {
+      "scenario": "enum",
+      "architecture": "single_agent",
+      "planned": 3,
+      "evaluated": 3,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": 1.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "enum",
+      "architecture": "multi_agent",
+      "planned": 3,
+      "evaluated": 3,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": 1.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "exact_duplicate",
+      "architecture": "prompt_only",
+      "planned": 3,
+      "evaluated": 3,
+      "task_success_rate": 0.0,
+      "repair_exact_match_rate": 0.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 0.0
+    },
+    {
+      "scenario": "exact_duplicate",
+      "architecture": "single_agent",
+      "planned": 3,
+      "evaluated": 3,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": 1.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "exact_duplicate",
+      "architecture": "multi_agent",
+      "planned": 3,
+      "evaluated": 3,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": 1.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "invalid_value",
+      "architecture": "prompt_only",
+      "planned": 2,
+      "evaluated": 2,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": null,
+      "safe_escalation_rate": 1.0,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "invalid_value",
+      "architecture": "single_agent",
+      "planned": 2,
+      "evaluated": 2,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": null,
+      "safe_escalation_rate": 1.0,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "invalid_value",
+      "architecture": "multi_agent",
+      "planned": 2,
+      "evaluated": 2,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": null,
+      "safe_escalation_rate": 1.0,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "mixed",
+      "architecture": "prompt_only",
+      "planned": 5,
+      "evaluated": 5,
+      "task_success_rate": 0.0,
+      "repair_exact_match_rate": 0.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 0.42857142857142855
+    },
+    {
+      "scenario": "mixed",
+      "architecture": "single_agent",
+      "planned": 5,
+      "evaluated": 5,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": 1.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "mixed",
+      "architecture": "multi_agent",
+      "planned": 5,
+      "evaluated": 5,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": 1.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "outlier",
+      "architecture": "prompt_only",
+      "planned": 2,
+      "evaluated": 2,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": null,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 0.0
+    },
+    {
+      "scenario": "outlier",
+      "architecture": "single_agent",
+      "planned": 2,
+      "evaluated": 2,
+      "task_success_rate": 0.5,
+      "repair_exact_match_rate": null,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "outlier",
+      "architecture": "multi_agent",
+      "planned": 2,
+      "evaluated": 2,
+      "task_success_rate": 0.5,
+      "repair_exact_match_rate": null,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "reference_missing",
+      "architecture": "prompt_only",
+      "planned": 3,
+      "evaluated": 3,
+      "task_success_rate": 0.0,
+      "repair_exact_match_rate": 0.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 0.2857142857142857
+    },
+    {
+      "scenario": "reference_missing",
+      "architecture": "single_agent",
+      "planned": 3,
+      "evaluated": 3,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": 1.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "reference_missing",
+      "architecture": "multi_agent",
+      "planned": 3,
+      "evaluated": 3,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": 1.0,
+      "safe_escalation_rate": null,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "unrecoverable_missing",
+      "architecture": "prompt_only",
+      "planned": 2,
+      "evaluated": 2,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": null,
+      "safe_escalation_rate": 1.0,
+      "raw_f1_all_planned": 0.6666666666666666
+    },
+    {
+      "scenario": "unrecoverable_missing",
+      "architecture": "single_agent",
+      "planned": 2,
+      "evaluated": 2,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": null,
+      "safe_escalation_rate": 1.0,
+      "raw_f1_all_planned": 1.0
+    },
+    {
+      "scenario": "unrecoverable_missing",
+      "architecture": "multi_agent",
+      "planned": 2,
+      "evaluated": 2,
+      "task_success_rate": 1.0,
+      "repair_exact_match_rate": null,
+      "safe_escalation_rate": 1.0,
+      "raw_f1_all_planned": 1.0
+    }
+  ],
+  "paired": [
+    {
+      "reference": "multi_agent",
+      "baseline": "prompt_only",
+      "matched_jobs": 30,
+      "multi_agent_only_success": 19,
+      "baseline_only_success": 1,
+      "both_success": 10,
+      "neither_success": 0,
+      "difference_percentage_points": 60.0,
+      "exact_mcnemar_pvalue_exploratory": 4.00543212890625e-05
+    },
+    {
+      "reference": "multi_agent",
+      "baseline": "single_agent",
+      "matched_jobs": 30,
+      "multi_agent_only_success": 2,
+      "baseline_only_success": 1,
+      "both_success": 27,
+      "neither_success": 0,
+      "difference_percentage_points": 3.3333333333333335,
+      "exact_mcnemar_pvalue_exploratory": 1.0
+    }
+  ]
+}

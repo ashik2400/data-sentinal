@@ -43,7 +43,13 @@ def validate_limits(frozen, config: AppConfig) -> None:
 
 
 def start_run(case_dir: Path, config: AppConfig, *, models=None,
-              benchmark_mode: bool = False) -> tuple[str, dict]:
+              benchmark_mode: bool = False, architecture: str = "multi_agent",
+              baseline_limits=None) -> tuple[str, dict]:
+    from src.benchmark_config import Architecture, BenchmarkLimits
+    architecture = Architecture(architecture).value
+    baseline_limits = BenchmarkLimits.model_validate(baseline_limits or {}).model_dump(mode="json")
+    if architecture != "multi_agent" and not benchmark_mode:
+        raise ValueError("Baselines are benchmark-only")
     case_dir = Path(case_dir)
     incident_path = case_dir / "incident.json"
     incident = read_json(incident_path) if incident_path.exists() else {}
@@ -69,15 +75,18 @@ def start_run(case_dir: Path, config: AppConfig, *, models=None,
     run_id = frozen.manifest.run_id
     with run_lock(root):
         write_json(controlled_path(root, "settings.json"),
-                   {"config": config.model_dump(mode="json"), "benchmark_mode": benchmark_mode},
+                   {"config": config.model_dump(mode="json"), "benchmark_mode": benchmark_mode,
+                    "architecture": architecture, "baseline_limits": baseline_limits},
                    immutable=True)
         workflow = IncidentWorkflow(frozen, config, models or model_factory(config),
-                                    benchmark_mode=benchmark_mode)
+                                    benchmark_mode=benchmark_mode, architecture=architecture,
+                                    baseline_limits=baseline_limits)
         with open_checkpointer(root) as saver:
             graph = workflow.compile(saver)
             cfg = graph_config(run_id, config)
             result = graph.invoke(initial_state(frozen, case_id, description, config,
-                                                benchmark_mode=benchmark_mode), cfg)
+                                                benchmark_mode=benchmark_mode, architecture=architecture,
+                                                baseline_limits=baseline_limits), cfg)
             return run_id, result
 
 
@@ -88,7 +97,9 @@ def open_run(root: Path, models=None):
     frozen = load_frozen(root)
     validate_limits(frozen, config)
     workflow = IncidentWorkflow(frozen, config, models or model_factory(config),
-                                benchmark_mode=stored["benchmark_mode"])
+                                benchmark_mode=stored["benchmark_mode"],
+                                architecture=stored.get("architecture", "multi_agent"),
+                                baseline_limits=stored.get("baseline_limits"))
     return workflow, graph_config(frozen.manifest.run_id, config)
 
 

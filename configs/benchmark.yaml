@@ -1,0 +1,17 @@
+architectures: [prompt_only, single_agent, multi_agent]
+splits: [smoke, dev, test]
+repetitions: 1
+seed: 42
+limits:
+  max_single_agent_iterations: 8
+  max_single_agent_tool_calls: 20
+execution:
+  simulated_approval: true
+  resume_completed: true
+  continue_on_error: true
+output:
+  directory: results/benchmark
+  save_raw_diagnosis: true
+  save_raw_plan: true
+  save_token_usage: true
+  save_tool_calls: true
